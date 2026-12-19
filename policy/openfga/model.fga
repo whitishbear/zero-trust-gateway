@@ -1,0 +1,28 @@
+model
+  schema 1.1
+
+# A Northwind employee. Reporting lines and out-of-office delegation are
+# relationships between people, not roles.
+type user
+  relations
+    # user:bob#manager@user:alice  = alice is bob's manager
+    define manager: [user]
+    # user:alice#delegate@user:kevin = kevin approves for alice while she is away
+    define delegate: [user]
+    # Who approves this person's expenses: their manager, or whoever the
+    # manager handed approvals to.
+    define approver: manager or delegate from manager
+
+# Finance approvers (HR role finance-approver).
+type group
+  relations
+    define member: [user]
+
+type expense
+  relations
+    define submitter: [user]
+    define finance: [group]
+    define approver: approver from submitter or member from finance
+    # Nobody approves their own expense, whatever else they are.
+    define can_approve: approver but not submitter
+    define can_view: submitter or approver

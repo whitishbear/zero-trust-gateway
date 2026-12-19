@@ -1,0 +1,79 @@
+# Policy unit tests. Run with the OpenFGA CLI:  fga model test --tests policy/openfga/model.fga.yaml
+name: Northwind expense approval
+model_file: ./model.fga
+
+tuples:
+  # Reporting lines (from hr/employees.csv)
+  - { user: user:alice.chen, relation: manager, object: user:bob.martin }
+  - { user: user:alice.chen, relation: manager, object: user:kevin.brooks }
+  - { user: user:kevin.brooks, relation: manager, object: user:liam.foster }
+  - { user: user:carol.nguyen, relation: manager, object: user:dan.okafor }
+  # Finance approvers
+  - { user: user:carol.nguyen, relation: member, object: group:finance }
+  - { user: user:thomas.wood, relation: member, object: group:finance }
+  # Expenses
+  - { user: user:bob.martin, relation: submitter, object: expense:e1 }
+  - { user: group:finance, relation: finance, object: expense:e1 }
+  - { user: user:liam.foster, relation: submitter, object: expense:e3 }
+  - { user: group:finance, relation: finance, object: expense:e3 }
+  - { user: user:carol.nguyen, relation: submitter, object: expense:e5 }
+  - { user: group:finance, relation: finance, object: expense:e5 }
+
+tests:
+  - name: manager, finance and nobody else approve
+    check:
+      - user: user:alice.chen
+        object: expense:e1
+        assertions: { can_approve: true, can_view: true }
+      - user: user:thomas.wood
+        object: expense:e1
+        assertions: { can_approve: true }
+      - user: user:bob.martin
+        object: expense:e1
+        assertions: { can_approve: false, can_view: true }
+      - user: user:liam.foster
+        object: expense:e1
+        assertions: { can_approve: false, can_view: false }
+      - user: user:alice.chen
+        object: expense:e3
+        assertions: { can_approve: false } # skip-level manager: no
+      - user: user:kevin.brooks
+        object: expense:e3
+        assertions: { can_approve: true }
+
+  - name: a finance approver cannot approve their own expense
+    check:
+      - user: user:carol.nguyen
+        object: expense:e5
+        assertions: { can_approve: false, can_view: true }
+      - user: user:thomas.wood
+        object: expense:e5
+        assertions: { can_approve: true }
+
+  - name: delegation while the manager is away
+    tuples:
+      - { user: user:kevin.brooks, relation: delegate, object: user:alice.chen }
+    check:
+      - user: user:kevin.brooks
+        object: expense:e1
+        assertions: { can_approve: true }
+      - user: user:alice.chen
+        object: expense:e1
+        assertions: { can_approve: true } # delegating does not remove her own right
+
+  - name: a delegate cannot approve their own expense
+    tuples:
+      - { user: user:kevin.brooks, relation: delegate, object: user:alice.chen }
+      - { user: user:kevin.brooks, relation: submitter, object: expense:e9 }
+      - { user: group:finance, relation: finance, object: expense:e9 }
+    check:
+      - user: user:kevin.brooks
+        object: expense:e9
+        assertions: { can_approve: false }
+
+  - name: list what a manager can approve
+    list_objects:
+      - user: user:alice.chen
+        type: expense
+        assertions:
+          can_approve: [expense:e1]

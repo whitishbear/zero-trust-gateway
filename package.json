@@ -1,0 +1,31 @@
+{
+  "name": "zero-trust-gateway",
+  "version": "1.0.0",
+  "description": "Zero trust API gateway on the Northwind lab: token exchange, DPoP, step-up MFA and OpenFGA",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "dev": "node --env-file=.env src/main.js all",
+    "start": "node src/main.js",
+    "test": "node --test",
+    "batch": "node --env-file=.env scripts/finance-batch.js",
+    "replay": "node --env-file=.env scripts/replay-stolen-token.js",
+    "compare": "node --env-file=.env scripts/compare-policies.js"
+  },
+  "dependencies": {
+    "@openfga/sdk": "^0.9.8",
+    "@openfga/syntax-transformer": "^0.2.3",
+    "express": "^5.3.0",
+    "express-session": "^1.19.0",
+    "jose": "^6.3.1",
+    "openid-client": "^6.9.1",
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "@cedar-policy/cedar-wasm": "^4.16.0"
+  }
+}

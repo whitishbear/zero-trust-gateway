@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Northwind Expenses</title>
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <header>
+    <div class="brand">Northwind <span>Expenses</span></div>
+    <div id="who" class="who"></div>
+  </header>
+
+  <main>
+    <section id="signed-out" hidden>
+      <h1>Expense approvals, zero trust edition</h1>
+      <p>Every call is checked by the gateway, by the expenses API and by the payments API.
+        Who may approve what is decided by OpenFGA. Approving more than
+        <strong id="threshold">1,000</strong> needs a one-time code.</p>
+      <a class="button" href="/login">Sign in with Northwind</a>
+    </section>
+
+    <section id="signed-in" hidden>
+      <div id="notice" class="notice" hidden></div>
+
+      <div class="card">
+        <h2>Expenses you can see</h2>
+        <table>
+          <thead><tr><th>ID</th><th>Submitted by</th><th>What</th><th class="num">Amount</th><th>Status</th><th></th></tr></thead>
+          <tbody id="expenses"></tbody>
+        </table>
+      </div>
+
+      <div class="grid">
+        <form id="new-expense" class="card">
+          <h2>Submit an expense</h2>
+          <label>What for <input name="description" required maxlength="120" placeholder="Train to Montreal"></label>
+          <label>Amount <input name="amount" type="number" min="0.01" max="100000" step="0.01" required placeholder="125.00"></label>
+          <button type="submit">Submit</button>
+        </form>
+
+        <form id="delegation" class="card">
+          <h2>Out of office</h2>
+          <p class="muted">Hand your approvals to a colleague. OpenFGA stores this as one relationship; no role changes.</p>
+          <p id="delegates" class="muted"></p>
+          <label>Colleague's username <input name="delegate" placeholder="kevin.brooks"></label>
+          <div class="row">
+            <button type="submit">Delegate</button>
+            <button type="button" id="undelegate" class="secondary">Take back</button>
+          </div>
+        </form>
+      </div>
+
+      <div id="chain-card" class="card" hidden>
+        <h2>Token chain <span class="muted">(DEMO_DEBUG=on)</span></h2>
+        <p class="muted">Same user, two tokens. Each one is made for one API only.</p>
+        <button type="button" id="load-chain" class="secondary">Show tokens</button>
+        <div id="chain" class="chain"></div>
+        <label id="stolen-wrap" hidden>The payments token, as an attacker would copy it from a log (try <code>npm run replay -- &lt;token&gt;</code>)
+          <textarea id="stolen" rows="3" readonly></textarea></label>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

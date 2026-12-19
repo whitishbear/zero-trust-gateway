@@ -1,0 +1,124 @@
+# The whole project 4 stack next to the Northwind Lab:
+#
+#   docker compose up -d --build
+#
+#   gateway      http://localhost:3004  (the only service to publish through the tunnel)
+#   expenses     http://localhost:3005  (localhost only, for the replay demo)
+#   payments     http://localhost:3006  (localhost only, for the replay demo)
+#   openfga      http://localhost:8081  (in-memory: resets with the stack, like the expenses)
+#   grafana      http://localhost:3010  (decision dashboard)
+#
+# In Cloudflare, add the public hostname expenses.gilbertobi.com -> http://expenses-gateway:3004
+# and set GATEWAY_PUBLIC_URL=https://expenses.gilbertobi.com in .env.
+# Each container gets only the settings, and the one client secret, it needs:
+# no shared env_file. Compose reads the values from .env.
+x-service: &service
+  build: .
+  restart: unless-stopped
+  depends_on:
+    openfga:
+      condition: service_started
+    decisions-db:
+      condition: service_healthy
+
+x-common-env: &common-env
+  KEYCLOAK_ISSUER: ${KEYCLOAK_ISSUER}
+  FGA_API_URL: http://openfga:8080
+  FGA_STORE_NAME: ${FGA_STORE_NAME:-northwind-expenses}
+  DATABASE_URL: postgres://decisions:${DECISIONS_DB_PASSWORD}@decisions-db:5432/decisions
+  DEMO_DEBUG: ${DEMO_DEBUG:-off}
+  STEP_UP_THRESHOLD: ${STEP_UP_THRESHOLD:-1000}
+  STEP_UP_ACR: ${STEP_UP_ACR:-gold}
+  STEP_UP_MAX_AGE: ${STEP_UP_MAX_AGE:-300}
+  GATEWAY_CLIENT_ID: ${GATEWAY_CLIENT_ID:-expenses-gateway}
+  EXPENSES_CLIENT_ID: ${EXPENSES_CLIENT_ID:-expenses-api}
+  PAYMENTS_AUDIENCE: ${PAYMENTS_AUDIENCE:-payments-api}
+  FINANCE_BATCH_CLIENT_ID: ${FINANCE_BATCH_CLIENT_ID:-finance-batch}
+
+services:
+  gateway:
+    <<: *service
+    environment:
+      <<: *common-env
+      SERVICE: gateway
+      GATEWAY_PUBLIC_URL: ${GATEWAY_PUBLIC_URL:-http://localhost:3004}
+      GATEWAY_CLIENT_SECRET: ${GATEWAY_CLIENT_SECRET}
+      SESSION_SECRET: ${SESSION_SECRET}
+      EXPENSES_URL: http://expenses:3005
+    ports:
+      - "127.0.0.1:3004:3004"
+    networks:
+      default:
+      lab:
+        aliases: [expenses-gateway]
+
+  expenses:
+    <<: *service
+    environment:
+      <<: *common-env
+      SERVICE: expenses
+      EXPENSES_CLIENT_SECRET: ${EXPENSES_CLIENT_SECRET}
+      PAYMENTS_URL: http://payments:3006
+      HR_CSV: /hr/employees.csv
+    ports:
+      - "127.0.0.1:3005:3005"
+    volumes:
+      - ${IAM_LAB_DIR:-../iam-lab}/hr:/hr:ro
+
+  payments:
+    <<: *service
+    environment:
+      <<: *common-env
+      SERVICE: payments
+    ports:
+      - "127.0.0.1:3006:3006"
+
+  openfga:
+    image: openfga/openfga:v1.23.1
+    command: run
+    restart: unless-stopped
+    environment:
+      OPENFGA_DATASTORE_ENGINE: memory
+      OPENFGA_PLAYGROUND_ENABLED: "false"
+    ports:
+      - "127.0.0.1:8081:8080"
+
+  decisions-db:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: decisions
+      POSTGRES_PASSWORD: ${DECISIONS_DB_PASSWORD}
+      POSTGRES_DB: decisions
+    volumes:
+      - decisions:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U decisions -d decisions"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  grafana:
+    image: grafana/grafana:13.4.0
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD}
+      GF_AUTH_ANONYMOUS_ENABLED: "true" # localhost only: viewers need no sign-in
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /etc/grafana/provisioning/dashboards/decisions.json
+      DECISIONS_DB_PASSWORD: ${DECISIONS_DB_PASSWORD}
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+    ports:
+      - "127.0.0.1:3010:3000"
+    depends_on:
+      decisions-db:
+        condition: service_healthy
+
+networks:
+  lab:
+    name: northwind_default # the iam-lab Compose network (COMPOSE_PROJECT_NAME=northwind)
+    external: true
+
+volumes:
+  decisions:

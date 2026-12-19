@@ -1,0 +1,18 @@
+// Same rules as policy/openfga/model.fga, written for Cedar.
+entity Group;
+
+entity User in [Group] = {
+  manager?: User,
+  // People who approve for this user while they are away.
+  delegates: Set<User>,
+};
+
+entity Expense = {
+  submitter: User,
+  amount: Long,
+};
+
+action approve, view appliesTo {
+  principal: User,
+  resource: Expense,
+};

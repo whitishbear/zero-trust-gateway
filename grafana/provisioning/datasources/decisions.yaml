@@ -1,0 +1,14 @@
+apiVersion: 1
+datasources:
+  - name: Decisions
+    uid: decisions
+    type: grafana-postgresql-datasource
+    url: decisions-db:5432
+    user: decisions
+    jsonData:
+      database: decisions
+      sslmode: disable
+      postgresVersion: 1700
+    secureJsonData:
+      password: $DECISIONS_DB_PASSWORD
+    isDefault: true

@@ -1,0 +1,35 @@
+{
+  "about": "Shared fixture and expected decisions for both engines. Run: npm test (Cedar) and npm run compare (Cedar and a live OpenFGA).",
+  "managers": {
+    "bob.martin": "alice.chen",
+    "kevin.brooks": "alice.chen",
+    "liam.foster": "kevin.brooks",
+    "dan.okafor": "carol.nguyen",
+    "helen.price": "carol.nguyen"
+  },
+  "finance": ["carol.nguyen", "thomas.wood"],
+  "delegations": { "alice.chen": ["kevin.brooks"] },
+  "expenses": {
+    "e1": { "submitter": "bob.martin", "amount": 450 },
+    "e3": { "submitter": "liam.foster", "amount": 180 },
+    "e4": { "submitter": "alice.chen", "amount": 900 },
+    "e5": { "submitter": "carol.nguyen", "amount": 3200 },
+    "e9": { "submitter": "kevin.brooks", "amount": 75 }
+  },
+  "cases": [
+    { "user": "alice.chen", "action": "approve", "expense": "e1", "expect": true, "why": "manager" },
+    { "user": "kevin.brooks", "action": "approve", "expense": "e1", "expect": true, "why": "alice delegated to kevin" },
+    { "user": "thomas.wood", "action": "approve", "expense": "e1", "expect": true, "why": "finance" },
+    { "user": "bob.martin", "action": "approve", "expense": "e1", "expect": false, "why": "own expense" },
+    { "user": "bob.martin", "action": "view", "expense": "e1", "expect": true, "why": "submitter" },
+    { "user": "liam.foster", "action": "view", "expense": "e1", "expect": false, "why": "unrelated" },
+    { "user": "alice.chen", "action": "approve", "expense": "e3", "expect": false, "why": "skip-level manager" },
+    { "user": "kevin.brooks", "action": "approve", "expense": "e3", "expect": true, "why": "manager" },
+    { "user": "alice.chen", "action": "approve", "expense": "e4", "expect": false, "why": "own expense, no manager" },
+    { "user": "carol.nguyen", "action": "approve", "expense": "e4", "expect": true, "why": "finance" },
+    { "user": "carol.nguyen", "action": "approve", "expense": "e5", "expect": false, "why": "finance, but own expense" },
+    { "user": "thomas.wood", "action": "approve", "expense": "e5", "expect": true, "why": "finance" },
+    { "user": "kevin.brooks", "action": "approve", "expense": "e9", "expect": false, "why": "delegate, but own expense" },
+    { "user": "alice.chen", "action": "approve", "expense": "e9", "expect": true, "why": "manager" }
+  ]
+}
